@@ -1,0 +1,67 @@
+services:
+  scylla-node1:
+    image: scylladb/scylla
+    container_name: scylla-node1
+    ports:
+      - "9042:9042"
+      - "9180:9180"
+    command: --seeds=scylla-node1 --smp 1
+    networks:
+      - scylla-network
+
+  scylla-node2:
+    image: scylladb/scylla
+    container_name: scylla-node2
+    ports:
+      - "9043:9042"
+      - "9181:9180"
+    command: --seeds=scylla-node1 --smp 1
+    networks:
+      - scylla-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=MySecurePass
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-clock-panel
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - scylla-network
+
+  prometheus:
+    image: prom/prometheus:v2.50.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/console_templates"
+    depends_on:
+      - scylla-node1
+      - scylla-node2
+    networks:
+      - scylla-network
+
+volumes:
+  prometheus_data:
+    driver: local
+    name: prometheus_data
+  grafana-storage:
+    driver: local
+    name: grafana-storage
+
+networks:
+  scylla-network:
+    driver: bridge
+    name: scylla-network
