@@ -1,0 +1,160 @@
+{
+	"__inputs": [
+		{
+			"name": "DS_PROMETHEUS",
+			"label": "Prometheus",
+			"description": "",
+			"type": "datasource",
+			"pluginId": "prometheus"
+		}
+	],
+	"title": "ScyllaDB Monitoring",
+	"tags": ["scylla"],
+	"timezone": "browser",
+	"schemaVersion": 38,
+	"panels": [
+		{
+			"id": 1,
+			"gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+			"type": "graph",
+			"title": "CQL Requests Rate",
+			"targets": [
+				{
+					"expr": "rate(scylla_transport_requests_served[1m])",
+					"legendFormat": "{{instance}}",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"yaxes": [{ "format": "ops", "label": "requests/sec" }, { "format": "short" }]
+		},
+		{
+			"id": 2,
+			"gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+			"type": "graph",
+			"title": "Memory Usage",
+			"targets": [
+				{
+					"expr": "scylla_memory_allocated_memory",
+					"legendFormat": "{{instance}}",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"yaxes": [{ "format": "bytes", "label": "Memory" }, { "format": "short" }]
+		},
+		{
+			"id": 3,
+			"gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+			"type": "graph",
+			"title": "Active Connections",
+			"targets": [
+				{
+					"expr": "scylla_transport_current_connections",
+					"legendFormat": "{{instance}}",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"yaxes": [{ "format": "short", "label": "connections" }, { "format": "short" }]
+		},
+		{
+			"id": 4,
+			"gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+			"type": "graph",
+			"title": "Read/Write Operations",
+			"targets": [
+				{
+					"expr": "rate(scylla_storage_proxy_coordinator_reads[1m])",
+					"legendFormat": "reads - {{instance}}",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				},
+				{
+					"expr": "rate(scylla_storage_proxy_coordinator_writes[1m])",
+					"legendFormat": "writes - {{instance}}",
+					"refId": "B",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"yaxes": [{ "format": "ops", "label": "ops/sec" }, { "format": "short" }]
+		},
+		{
+			"id": 5,
+			"gridPos": { "x": 0, "y": 16, "w": 8, "h": 6 },
+			"type": "stat",
+			"title": "Total Nodes",
+			"targets": [
+				{
+					"expr": "count(scylla_transport_requests_served)",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"options": {
+				"graphMode": "none",
+				"colorMode": "value"
+			}
+		},
+		{
+			"id": 6,
+			"gridPos": { "x": 8, "y": 16, "w": 8, "h": 6 },
+			"type": "stat",
+			"title": "Total Requests Served",
+			"targets": [
+				{
+					"expr": "sum(scylla_transport_requests_served)",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"options": {
+				"graphMode": "area",
+				"colorMode": "value"
+			}
+		},
+		{
+			"id": 7,
+			"gridPos": { "x": 16, "y": 16, "w": 8, "h": 6 },
+			"type": "stat",
+			"title": "Cluster Load",
+			"targets": [
+				{
+					"expr": "sum(scylla_database_total_writes + scylla_database_total_reads)",
+					"refId": "A",
+					"datasource": {
+						"type": "prometheus",
+						"uid": "${DS_PROMETHEUS}"
+					}
+				}
+			],
+			"options": {
+				"graphMode": "area",
+				"colorMode": "value"
+			}
+		}
+	],
+	"refresh": "5s",
+	"time": { "from": "now-15m", "to": "now" }
+}
