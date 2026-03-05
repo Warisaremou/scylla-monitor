@@ -6,6 +6,8 @@ services:
       - "9042:9042"
       - "9180:9180"
     command: --seeds=scylla-node1 --smp 1
+    volumes:
+      - scylla-node1-data:/var/lib/scylla
     networks:
       - scylla-network
 
@@ -16,6 +18,8 @@ services:
       - "9043:9042"
       - "9181:9180"
     command: --seeds=scylla-node1 --smp 1
+    volumes:
+      - scylla-node2-data:/var/lib/scylla
     networks:
       - scylla-network
 
@@ -24,7 +28,7 @@ services:
     container_name: grafana
     restart: unless-stopped
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=MySecurePass
+      - GF_SECURITY_ADMIN_PASSWORD=password1234
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_INSTALL_PLUGINS=grafana-clock-panel
     ports:
@@ -35,8 +39,9 @@ services:
       - scylla-network
 
   prometheus:
-    image: prom/prometheus:v2.50.0
+    image: prom/prometheus:latest
     container_name: prometheus
+    restart: unless-stopped
     ports:
       - "9090:9090"
     volumes:
@@ -47,19 +52,36 @@ services:
       - "--storage.tsdb.path=/prometheus"
       - "--web.console.libraries=/etc/prometheus/console_libraries"
       - "--web.console.templates=/etc/prometheus/console_templates"
+    networks:
+      - scylla-network
+
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - scylla-network
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: promtail
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
     depends_on:
-      - scylla-node1
-      - scylla-node2
+      - loki
     networks:
       - scylla-network
 
 volumes:
   prometheus_data:
-    driver: local
-    name: prometheus_data
   grafana-storage:
-    driver: local
-    name: grafana-storage
+  scylla-node1-data:
+  scylla-node2-data:
 
 networks:
   scylla-network:
